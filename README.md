@@ -153,6 +153,33 @@ For providers requiring authentication, configure `LLM_API_KEY` using an environ
 
 The handbook path defaults to `data/handbook.md`. It can be overridden using `HANDBOOK_PATH`.
 
+## Testing with a Custom or Unseen Handbook
+
+The assistant supports testing with a different employee handbook without modifying the source code.
+
+The handbook path can be configured using the `HANDBOOK_PATH` environment variable.
+
+### Windows PowerShell
+
+```powershell
+$env:HANDBOOK_PATH="C:\path\to\your\custom_handbook.md"
+python test_answer.py
+```
+
+### Using the default handbook
+
+If `HANDBOOK_PATH` is not configured, the assistant automatically loads:
+
+```text
+data/handbook.md
+```
+
+### Important
+
+The custom handbook should follow a compatible Markdown structure with numbered policy sections so that section-aware chunking and retrieval can identify the relevant policies.
+
+Policy values are read dynamically from the supplied handbook rather than hardcoded into the answers.
+
 ## Running the Tests
 
 Run the following commands from the project root:
