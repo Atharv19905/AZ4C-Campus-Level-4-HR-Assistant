@@ -1,117 +1,244 @@
-# AZ4C Campus Assignment, Level 4: HR policy assistant
+# AZ4C Campus Challenge – Level 4
+## HR Policy Assistant
 
-Welcome. This is the level 4 problem in AZ4C's campus drive. It should take **about 15 to 20 hours**, and you have
-**4 days** to submit it. You only need free tools: Python 3.10 or newer, Git and a GitHub account. A free local
-model (Ollama) is optional.
+An evidence-based HR Policy Assistant that answers employee questions using an employee handbook. It combines section-aware document chunking, keyword retrieval, semantic retrieval, hybrid search, and LLM-based answer generation to provide relevant answers with policy section references.
 
-Level 4 is hard on purpose. **An unfinished solution with clear reasoning can score more than a finished level 1.**
-If you run out of time, stop, and write down what works, what doesn't, and what you would do next.
+If the handbook does not provide sufficient supporting information, the assistant responds with **"Please ask HR for confirmation."** rather than making unsupported assumptions.
 
-> **Keep the `assistant` folder and its function names as they are.** Our hidden tests run your code through
-> them, so a renamed or moved folder can't be graded. Add your own files and modules around them. We grade
-> one problem: if you started another level first, delete that level's folder before you hand in.
+---
 
-## The business problem
+## Features
 
-Tarangini Softworks (a made-up company) has 1,200 employees and a long employee handbook: 25 chapters, over 100
-numbered sections, tables and appendices. Every day HR answers
-the same questions: "How many leaves do I have?", "Can I work from home on Friday?", "What is the hotel limit in
-Pune?". The answers are all in the handbook, but nobody reads it.
+- **Section-aware chunking:** Splits the employee handbook into meaningful chunks while preserving section numbers, titles, and content.
+- **Superseded policy filtering:** Identifies outdated policies and excludes them from retrieval.
+- **Keyword retrieval:** Finds relevant handbook sections using keyword matching and TF-IDF-style scoring.
+- **Semantic retrieval:** Uses sentence embeddings to identify relevant content based on meaning.
+- **Hybrid retrieval:** Combines keyword and semantic retrieval to improve relevant section ranking.
+- **LLM-based answer generation:** Generates structured answers using retrieved handbook evidence.
+- **Evidence validation:** Checks whether the supporting quotation exists in the selected policy section.
+- **Conservative refusal:** Returns an HR referral when the available evidence does not sufficiently support an answer.
+- **Dynamic table handling:** Extracts hotel limits from the handbook table and calculates the applicable city increase.
 
-HR wants an assistant that:
+## Technology Stack
 
-1. answers **only from the handbook**, never from general knowledge;
-2. says **which section** the answer comes from (for example "4.2 Earned leave"), so people can check it;
-3. replies **"Please ask HR"** when the handbook doesn't cover the question, instead of guessing.
+| Component | Technology |
+|---|---|
+| Programming language | Python |
+| Semantic embeddings | Sentence Transformers |
+| Embedding model | all-MiniLM-L6-v2 |
+| Similarity calculation | Scikit-learn |
+| Language model | Llama 3.2 |
+| Local LLM runtime | Ollama |
+| Retrieval | Custom keyword, semantic and hybrid retrieval |
+| LLM communication | OpenAI-compatible API |
 
-A wrong answer here is worse than no answer: an employee who is told the wrong notice period can lose money.
+## Project Architecture
 
-## Get started
+```text
+Employee Handbook
+       |
+       v
+   load_handbook()
+       |
+       v
+ Section-aware Chunking
+       |
+       v
+ Superseded Policy Filtering
+       |
+       v
+  Hybrid Retrieval
+   /           \
+  v             v
+Keyword       Semantic
+Search        Search
+   \           /
+    \         /
+       v
+ Relevant Policy Sections
+       |
+       v
+  LLM Answer Generation
+       |
+       v
+ Evidence Validation
+       |
+       v
+ Final Answer + Section
+       |
+       v
+ Unsupported? -> Please ask HR
+```
 
-```bash
-python data/generate.py --me your.email@example.com   # use the email your invitation was sent to
+## Project Structure
+
+```text
+AZ4C-CAMPUS-L4-hr-assistant-starter/
+│
+├── assistant/
+│   ├── __init__.py
+│   ├── qa.py
+│   ├── chunking.py
+│   ├── retrieval.py
+│   ├── semantic.py
+│   ├── hybrid.py
+│   └── llm.py
+│
+├── data/
+│   ├── handbook.md
+│   └── sample_qa.json
+│
+├── test_chunking.py
+├── test_hybrid.py
+├── test_answer.py
+├── requirements.txt
+├── README.md
+└── research.md
+```
+
+*The structure above describes the main project files; additional test or supporting files may also be present.*
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/Atharv19905/AZ4C-Campus-Level-4-HR-Assistant.git
+cd AZ4C-Campus-Level-4-HR-Assistant
+```
+
+### 2. Create a virtual environment
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```powershell
 pip install -r requirements.txt
-python -m pytest            # the sample tests: they fail until you write your code
 ```
 
-`generate.py` makes **your own** `data/handbook.md` and `data/sample_qa.json`. Every student's handbook has
-different numbers, so please use the email your invitation was sent to.
+### 4. Install and configure Ollama
 
-Read the handbook before you write code. Look for the tricky parts: an old policy replaced by a new one, exceptions,
-tables, sections that look alike, worked examples.
+Install Ollama from:
 
-## Step 1: research first (RESEARCH.md)
+https://ollama.com/
 
-Before you build, find out how this is usually done, and fill in `RESEARCH.md` (one page). Compare at least:
+Download the Llama 3.2 model:
 
-- **Chunking:** how to split a long document (by heading, by fixed size, with overlap...). What goes wrong with each?
-- **Retrieval:** keyword search (for example BM25), vector search (embeddings), and hybrid (both). Which fits a
-  handbook full of numbers and section names?
-- **Stopping made-up answers:** how does your assistant know when the handbook doesn't answer the question?
-- **Your test set:** write **at least 20 questions** with the right answer and section (include some the handbook
-  does not cover, and some phrased differently from the handbook). Report your own accuracy on them.
-
-## Step 2: build the assistant
-
-Write `answer(question)` in `assistant/qa.py`. Its docstring is the contract:
-
-```python
-answer("How many earned leaves do I get?")
-# {"answer": "You get 18 days of earned leave a year.", "section": "4.2 Earned leave"}
-
-answer("Does the company pay for my gym?")
-# {"answer": "The handbook does not cover this. Please ask HR.", "section": None}
+```powershell
+ollama pull llama3.2
 ```
 
-You choose the method. Some options:
+Ensure Ollama is running locally. Its default API endpoint is:
 
-- **No model:** keyword retrieval plus rules to pull out the right sentence. Free, fast, and you can explain every
-  answer.
-- **With a model:** retrieve the right sections, then ask a model to answer from them only. `assistant/llm.py` calls
-  any OpenAI-compatible endpoint (Ollama on your laptop is free; Azure for Students also works). Read its docstring.
+```text
+http://localhost:11434/v1
+```
 
-You may use any library (list it in `requirements.txt`). Two rules:
+### 5. Configure environment variables (optional)
 
-- Always read the handbook with `load_handbook()`: we test on a handbook you have not seen (same sections, different
-  numbers), so answers typed into your code will be wrong.
-- We test with **our own model settings** (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), so don't hard-code yours, and
-  never commit an API key.
+The default LLM configuration uses Ollama and Llama 3.2.
 
-## Deliverables
+You can override the configuration in PowerShell:
 
-1. A **public GitHub repository** with your code, your own tests in `tests/`, and this README with your notes below.
-2. `RESEARCH.md`, filled in.
-3. A **video of at most 5 minutes** (screen and voice): run your assistant on a few questions, including one it
-   should refuse, and explain one design choice in your own words. Upload it unlisted to YouTube, Loom or Google
-   Drive.
+```powershell
+$env:LLM_BASE_URL="http://localhost:11434/v1"
+$env:LLM_MODEL="llama3.2"
+```
 
-## How we score (100 points, plus a level 4 bonus of 15)
+For providers requiring authentication, configure `LLM_API_KEY` using an environment variable. Never commit API keys or `.env` secrets to GitHub.
 
-| Part | Points |
-| --- | --- |
-| Hidden tests: 30 questions on a handbook you haven't seen (right fact, right section, "ask HR" when it isn't there) | 50 |
-| RESEARCH.md: what you compared, what you chose and why, your accuracy on your own test set | 15 |
-| Video | 15 |
-| Code quality | 10 |
-| Your own tests | 5 |
-| README notes and an honest AI-use note | 5 |
+The handbook path defaults to `data/handbook.md`. It can be overridden using `HANDBOOK_PATH`.
 
-In the hidden tests, **a made-up answer to a question the handbook doesn't cover costs you points**; "Please ask HR"
-does not. Some questions are phrased differently from the handbook, some have two parts, and some try to trick the
-assistant.
+## Running the Tests
 
-## Rules
+Run the following commands from the project root:
 
-- Your own work. AI tools (ChatGPT, Copilot, others) are allowed: say how you used them in your notes. Be honest: it
-  counts, and you must be able to explain your code in the video.
-- Don't edit the generated data files. Don't commit API keys.
+### Test 1: Document chunking
 
-## Submit
+```powershell
+python test_chunking.py
+```
 
-Push your work to a public GitHub repository, then use the submit link in your invitation email to send us the
-repository link and the video link before the deadline.
+Checks section-aware chunk creation and superseded policy identification.
 
-## Your notes
+### Test 2: Hybrid retrieval
 
-_Replace this with: how to run your assistant, what was hard and how you solved it, what you would improve with more
-time, and how you used AI tools._
+```powershell
+python test_hybrid.py
+```
+
+Checks whether different question phrasings retrieve the relevant handbook sections.
+
+### Test 3: Answer generation
+
+```powershell
+python test_answer.py
+```
+
+Tests LLM-based answer generation, section references, evidence validation, numerical policy questions, and unsupported questions.
+
+## Example Questions
+
+| Employee question | Expected result |
+|---|---|
+| How many days of earned leave do I get? | Retrieves section 4.2 |
+| What is the notice period? | Retrieves section 8.1 |
+| How many days can I work from home? | Retrieves section 5.1 |
+| What is the highest hotel limit per night? | Retrieves section 6.2 and calculates the applicable limit |
+| Do employees get free international holidays? | Please ask HR for confirmation |
+
+## Design Considerations
+
+### 1. Avoiding outdated policies
+
+Superseded handbook content is identified during chunking and excluded from retrieval to reduce the possibility of answering using outdated rules.
+
+### 2. Combining keyword and semantic retrieval
+
+Keyword retrieval helps identify exact policy terms, while semantic retrieval helps with paraphrased questions. Hybrid retrieval combines their rankings to improve relevant section selection.
+
+### 3. Evidence-based answers
+
+The language model receives retrieved policy content as context and returns an answer, section identifier, and supporting quotation.
+
+The supporting quotation is checked against the selected section. The system also checks whether the question's topic is covered by the evidence.
+
+### 4. Handling unsupported questions
+
+When the available policy evidence does not adequately support an answer, the system uses a conservative HR referral instead of guessing.
+
+## Limitations
+
+- Answer quality depends on the quality and completeness of the employee handbook.
+- Retrieval and evidence checks reduce unsupported answers but cannot guarantee that every generated statement is logically entailed by the source.
+- Semantic model loading and LLM generation require additional processing time.
+- The current implementation is designed around the structure and policy content of the supplied handbook.
+
+## AI Tool Usage Disclosure
+
+AI tools were used during development as permitted by the challenge instructions.
+
+- **ChatGPT:** Assisted with understanding requirements, discussing implementation approaches, debugging, testing guidance, and documentation preparation.
+- **Ollama with Llama 3.2:** Used as the local language model for generating answers from retrieved handbook content.
+
+The project implementation, integration, testing, and final verification were carried out as part of the development process. AI-generated suggestions and code were reviewed and tested before inclusion.
+
+---
+
+## Author
+
+**Atharv Chougule**
+
+B.Tech – Computer Science and Engineering
+
+GitHub: https://github.com/Atharv19905
+
+LinkedIn: https://linkedin.com/in/atharv-chougule-185405313
+
+---
+
+**AZ4C Campus Challenge – Level 4 Submission**
